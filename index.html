@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Simify · Influencer Brief Builder</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root{
+    --orange:#FFA41B; --orange-dark:#F5921B; --orange-soft:#FFF3E0;
+    --charcoal:#2E3D49; --slate:#52606D; --link:#2B6CB0; --alert:#E53E3E;
+    --green:#2F855A; --mist:#F4F6F8; --line:#E2E8F0; --white:#fff;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+    background:var(--mist); color:var(--charcoal); -webkit-font-smoothing:antialiased;
+    font-size:14px; line-height:1.5;
+  }
+  a{color:var(--link);}
+  header{position:sticky; top:0; z-index:30; background:rgba(255,255,255,.92);
+    backdrop-filter:blur(6px); border-bottom:1px solid var(--line);}
+  .header-inner{max-width:1200px; margin:0 auto; padding:10px 20px;
+    display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;}
+  .brand{display:flex; align-items:center; gap:10px;}
+  .glyph{width:36px; height:36px; border-radius:10px; background:var(--orange);
+    display:flex; align-items:center; justify-content:center; flex:0 0 auto;}
+  .glyph svg{width:20px;height:20px;}
+  .wordmark{font-size:20px; font-weight:800; letter-spacing:-.5px; line-height:1; color:var(--charcoal);}
+  .formerly{font-size:10px; font-weight:600; color:rgba(82,96,109,.7); line-height:1;}
+  .subtitle{border-left:1px solid var(--line); padding-left:12px; margin-left:4px;}
+  .subtitle .t{font-size:13px; font-weight:600;}
+  .subtitle .s{font-size:11px; color:var(--slate);}
+  .header-actions{display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+  .btn{border:none; border-radius:8px; padding:9px 16px; font-size:13px; font-weight:600;
+    cursor:pointer; display:inline-flex; align-items:center; gap:8px; font-family:inherit;
+    transition:background .15s,border-color .15s,opacity .15s; white-space:nowrap; text-decoration:none;}
+  .btn-primary{background:var(--orange); color:#fff;}
+  .btn-primary:hover{background:var(--orange-dark);}
+  .btn-dark{background:var(--charcoal); color:#fff;}
+  .btn-dark:hover{opacity:.9;}
+  .btn-ghost{background:var(--orange-soft); color:var(--orange-dark); border:1px solid var(--orange);}
+  .btn-ghost:hover{background:#ffe9cc;}
+  .btn-outline{background:#fff; color:var(--charcoal); border:1px solid var(--line);}
+  .btn-outline:hover{border-color:var(--orange);}
+  .btn:disabled{opacity:.5; cursor:not-allowed;}
+  main{max-width:1200px; margin:0 auto; padding:24px 20px;}
+  .grid{display:grid; gap:24px; grid-template-columns:minmax(340px,420px) 1fr;}
+  @media (max-width:920px){ .grid{grid-template-columns:1fr;} }
+  .card{background:#fff; border:1px solid var(--line); border-radius:14px; padding:20px;
+    box-shadow:0 1px 3px rgba(16,24,40,.06); margin-bottom:20px;}
+  .card h2{margin:0 0 4px; font-size:16px;}
+  .card .sub{font-size:12px; color:var(--slate); margin:0 0 16px;}
+  label.lbl{display:block; font-size:13px; font-weight:600; margin-bottom:5px;}
+  .field{margin-bottom:14px;}
+  .row{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    width:100%; border:1px solid var(--line); border-radius:8px; padding:8px 10px;
+    font-size:13px; font-family:inherit; color:var(--charcoal); background:#fff;}
+  input:focus,select:focus,textarea:focus{outline:none; border-color:var(--orange); box-shadow:0 0 0 1px var(--orange);}
+  textarea{resize:vertical;}
+  .creator-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .creator{border:1px solid var(--line); background:#fff; border-radius:10px; padding:10px;
+    text-align:left; cursor:pointer; transition:border-color .15s,background .15s; font-family:inherit;}
+  .creator:hover{border-color:rgba(255,164,27,.5);}
+  .creator.active{border-color:var(--orange); background:var(--orange-soft); box-shadow:0 0 0 1px var(--orange);}
+  .creator .emoji{font-size:18px;}
+  .creator .name{font-size:13px; font-weight:700; margin-top:2px;}
+  .creator .blurb{font-size:11px; color:var(--slate); margin-top:2px; line-height:1.35;}
+  .legend{font-size:13px; font-weight:600; margin-bottom:8px;}
+  /* workflow steps */
+  .step{display:flex; gap:10px; margin-bottom:14px;}
+  .step-num{flex:0 0 auto; width:24px; height:24px; border-radius:50%; background:var(--charcoal);
+    color:#fff; font-size:12px; font-weight:800; display:flex; align-items:center; justify-content:center; margin-top:1px;}
+  .step-body{flex:1;}
+  .step-body .st{font-size:13px; font-weight:700;}
+  .step-body .sd{font-size:12px; color:var(--slate); margin:2px 0 8px;}
+  .btnrow{display:flex; gap:8px; flex-wrap:wrap;}
+  .copied{color:var(--green); font-size:12px; font-weight:700; margin-left:6px; display:none;}
+  details.prompt{margin-top:8px; border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:var(--mist);}
+  details.prompt summary{font-size:12px; font-weight:700; cursor:pointer;}
+  details.prompt textarea{margin-top:8px; height:160px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px;}
+  .paste-area{height:130px; font-family:ui-monospace,Menlo,Consolas,monospace; font-size:11px;}
+  .tip{background:var(--orange-soft); border-radius:8px; padding:10px 12px; font-size:12px; color:var(--charcoal); margin-bottom:14px;}
+  /* trend panel */
+  .trend-empty{border:1px dashed var(--line); background:rgba(244,246,248,.6); border-radius:12px; padding:18px; text-align:center;}
+  .trend-empty .t{font-size:13px; font-weight:700;}
+  .trend-empty .s{font-size:12px; color:var(--slate); margin-top:4px;}
+  .trend{background:#fff; border:1px solid var(--line); border-radius:12px; padding:18px; box-shadow:0 1px 3px rgba(16,24,40,.06);}
+  .pill-live{display:inline-flex; align-items:center; background:var(--orange-soft); color:var(--orange-dark);
+    font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px;}
+  .trend h3{font-size:14px; margin:8px 0 0;}
+  .trend .summary{font-size:13px; color:var(--slate); margin:8px 0;}
+  .trend-row{border-top:1px solid var(--line); padding-top:10px; margin-top:10px;}
+  .trend-row .rl{font-size:11px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:rgba(82,96,109,.7); margin-bottom:6px;}
+  .trend-row ul{margin:0; padding-left:0; list-style:none;}
+  .trend-row li{font-size:13px; color:var(--slate); margin-bottom:5px;}
+  .trend-row li b{color:var(--charcoal);}
+  .chips{display:flex; flex-wrap:wrap; gap:6px;}
+  .chip{background:var(--mist); border-radius:999px; padding:4px 10px; font-size:12px; font-weight:500;}
+  /* brief preview */
+  .preview-tools{display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; flex-wrap:wrap;}
+  .preview-tools .hint{font-size:13px; color:var(--slate);}
+  .brief{background:#fff; border:1px solid var(--line); border-radius:14px; overflow:hidden; box-shadow:0 1px 3px rgba(16,24,40,.06);}
+  .brief-head{background:var(--charcoal); color:#fff; padding:16px 22px; display:flex; align-items:center; justify-content:space-between;}
+  .brief-head .bw{font-size:20px; font-weight:800; letter-spacing:-.5px;}
+  .brief-head .bf{font-size:10px; font-weight:600; opacity:.7;}
+  .brief-head .tag{background:var(--orange); color:#fff; font-size:11px; font-weight:800; padding:4px 10px; border-radius:999px;}
+  .brief-body{padding:24px;}
+  .brief-title{font-size:24px; font-weight:800; color:var(--charcoal); border:none; padding:2px 4px; margin-bottom:16px; width:100%;}
+  .sec{margin-bottom:18px;}
+  .sec h3{font-size:14px; font-weight:700; color:var(--charcoal); border-bottom:2px solid var(--orange); padding-bottom:4px; margin:0 0 8px;}
+  .sec.alert h3{color:var(--alert); border-bottom-color:var(--alert);}
+  .editable{outline:none; border-radius:6px; transition:background .1s,box-shadow .1s;}
+  .editable:hover{box-shadow:0 0 0 1px var(--line);}
+  .editable:focus{box-shadow:0 0 0 1px var(--orange); background:#fffdf8;}
+  .sec p.editable{font-size:13px; color:var(--slate); margin:0; padding:3px 5px;}
+  .trendbox{background:var(--orange-soft); border-radius:10px; padding:14px;}
+  .trendbox .rl{font-size:11px; font-weight:800; text-transform:uppercase; letter-spacing:.04em; color:var(--orange-dark); margin-bottom:4px;}
+  ul.brief-list{margin:0; padding-left:0; list-style:none;}
+  ul.brief-list li{display:flex; gap:8px; margin-bottom:5px; font-size:13px; color:var(--slate);}
+  ul.brief-list li .bullet{color:var(--orange); font-weight:700; flex:0 0 auto;}
+  ul.brief-list.alert li .bullet{color:var(--alert);}
+  ul.brief-list li .li-text{flex:1; padding:2px 4px;}
+  .two-col{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  @media (max-width:560px){ .two-col,.row,.creator-grid{grid-template-columns:1fr;} }
+  .timeline-row{display:flex; justify-content:space-between; gap:8px; border-bottom:1px solid var(--line); padding:5px 0; font-size:13px;}
+  .empty-state{display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center;
+    min-height:420px; border:1px dashed var(--line); border-radius:14px; background:rgba(255,255,255,.6); padding:40px;}
+  .empty-state .big{font-size:40px; margin-bottom:10px;}
+  .empty-state h3{font-size:18px; margin:0;}
+  .empty-state p{font-size:13px; color:var(--slate); max-width:380px; margin-top:6px;}
+  .err{background:#fff5f5; border:1px solid rgba(229,62,62,.3); color:var(--alert); border-radius:8px; padding:10px 14px; font-size:13px; margin-bottom:16px;}
+  .hidden{display:none !important;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <span class="glyph"><svg viewBox="0 0 24 24" fill="none"><path d="M5 14c0-4 3-6.5 7-6.5 3 0 5 1.6 5 4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M17 11.5l1.5-1.5M17 11.5l-1.6.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <div>
+        <div class="wordmark">simify</div>
+        <div class="formerly">formerly SimsDirect</div>
+      </div>
+      <div class="subtitle">
+        <div class="t">Influencer Brief Builder</div>
+        <div class="s">Powered by Claude.ai · no API key needed</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-dark" id="pdfBtnTop" onclick="exportPdf()" disabled>⬇ Download PDF</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div id="error" class="err hidden"></div>
+
+  <div class="grid">
+    <!-- LEFT -->
+    <div>
+      <div class="card">
+        <h2>Campaign</h2>
+        <p class="sub">Fill these in, then build a prompt for Claude.ai.</p>
+
+        <div class="field">
+          <label class="lbl">Campaign name</label>
+          <input type="text" id="name" placeholder="Euro Summer 2026 — eSIM push" />
+        </div>
+        <div class="row field">
+          <div><label class="lbl">Destination</label><input type="text" id="destination" placeholder="Lisbon, Portugal" /></div>
+          <div><label class="lbl">Region (optional)</label><input type="text" id="region" placeholder="EU / UK / NZ / AU" /></div>
+        </div>
+        <div class="row field">
+          <div><label class="lbl">Travel start</label><input type="date" id="travelStart" /></div>
+          <div><label class="lbl">Travel end</label><input type="date" id="travelEnd" /></div>
+        </div>
+        <div class="field">
+          <div class="legend">Creator type</div>
+          <div class="creator-grid" id="creatorGrid"></div>
+        </div>
+        <div class="row field">
+          <div>
+            <label class="lbl">Product</label>
+            <select id="product">
+              <option value="GLOBAL">Global eSIM (111 countries)</option>
+              <option value="EUROPE">UK &amp; Europe eSIM (40+ countries)</option>
+            </select>
+          </div>
+          <div><label class="lbl">Discount code</label><input type="text" id="discountCode" value="X15" /></div>
+        </div>
+        <div class="field">
+          <label class="lbl">Objective</label>
+          <input type="text" id="objective" placeholder="Drive app installs + UGC for paid social" />
+        </div>
+        <div class="row field">
+          <div><label class="lbl">Deliverables</label><input type="text" id="deliverables" placeholder="1 Reel + 3 Stories" /></div>
+          <div><label class="lbl">Budget (optional)</label><input type="number" id="budget" min="0" placeholder="1500" /></div>
+        </div>
+        <div class="field">
+          <label class="lbl">Target audience (optional)</label>
+          <input type="text" id="targetAudience" placeholder="22–34 AU/UK travellers planning a Euro summer" />
+        </div>
+        <div class="field">
+          <label class="lbl">Key messages (optional)</label>
+          <textarea id="keyMessages" rows="2" placeholder="Avoid roaming fees; one eSIM across the whole trip"></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Generate with Claude.ai</h2>
+        <p class="sub">No API key — uses your normal Claude.ai login.</p>
+
+        <div class="tip">💡 In Claude.ai, turn on <b>web search</b> so it can find current travel trends for your dates.</div>
+
+        <div class="step">
+          <div class="step-num">1</div>
+          <div class="step-body">
+            <div class="st">Build &amp; copy the prompt</div>
+            <div class="sd">We assemble it from your campaign above, on-brand.</div>
+            <div class="btnrow">
+              <button class="btn btn-ghost" onclick="buildPrompt()">⚙️ Build prompt</button>
+              <button class="btn btn-outline" id="copyBtn" onclick="copyPrompt()" disabled>📋 Copy<span class="copied" id="copied">copied!</span></button>
+              <a class="btn btn-outline" href="https://claude.ai/new" target="_blank" rel="noopener">↗ Open Claude.ai</a>
+            </div>
+            <details class="prompt" id="promptWrap" style="display:none;">
+              <summary>View / edit the prompt</summary>
+              <textarea id="promptText"></textarea>
+            </details>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step-num">2</div>
+          <div class="step-body">
+            <div class="st">Paste Claude's reply</div>
+            <div class="sd">Copy the JSON Claude returns and paste it below.</div>
+            <textarea id="pasteArea" class="paste-area" placeholder='Paste the JSON response from Claude.ai here…'></textarea>
+            <div class="btnrow" style="margin-top:8px;">
+              <button class="btn btn-primary" onclick="renderFromPaste()">✨ Render brief</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="trendPanel"></div>
+    </div>
+
+    <!-- RIGHT -->
+    <div><div id="previewArea"></div></div>
+  </div>
+</main>
+
+<script>
+/* ============================================================
+   Simify reference material (from the official brief templates)
+   ============================================================ */
+const SIMIFY_INTRO = "At Simify we provide convenience, value for money and an improved travel experience for anyone using our travel eSIMs. Skip the hunt for physical SIM cards and avoid expensive roaming fees. Instead enjoy seamless navigation, instant social media updates, and the convenience of making last-minute bookings on the go.";
+const USP_LIBRARY = {
+  GLOBAL: [
+    "One single GLOBAL eSIM covers 111 countries across Europe, Asia, Australia and the Americas",
+    "No need to buy new SIMs every time you land",
+    "No physical SIM card hassle — no waiting in long airport SIM kiosks",
+    "Great for Google Maps, TikTok, Instagram, booking hotels/transport",
+    "Ideal for long trips, multi-stop itineraries and digital nomads",
+    "Safer and smoother because your data never cuts out between borders"
+  ],
+  EUROPE: [
+    "Simify's UK & Europe eSIM covers over 40 European countries",
+    "Buy now and activate within 6 months — perfect for planning in advance",
+    "No need to buy new SIMs every time you land / no physical SIM card hassle",
+    "Great for Google Maps, TikTok, Instagram, booking hotels/transport",
+    "Ideal for long trips, multi-stop itineraries and digital nomads",
+    "Safer and smoother because your data never cuts out between borders"
+  ]
+};
+const FORMAT_NON_NEGOTIABLES = [
+  "Introduce Simify within the first 5–12 seconds of the video",
+  "Include a screen recording of the Simify app (Apple / Android) or installation"
+];
+const VISUAL_NON_NEGOTIABLES = [
+  "Add a text title/hook on screen",
+  "Label each tip (e.g. 'Tip 1: Use a Simify eSIM')",
+  "Start the video with face-to-camera b-roll as the hook",
+  "Include travel content / b-roll / images",
+  "Use speech-to-text captions across the entire video",
+  "Include a call-to-action + discount code on screen and in the caption"
+];
+const INSTALLATION_STEPS = [
+  "Ensure your device is eSIM-compatible and unlocked",
+  "Download the Simify app (Apple / Android)",
+  "Purchase the eSIM and install it via the app",
+  "Activate on arrival: set as primary, disable auto-switch, enable Data Roaming"
+];
+const CREATOR_TYPES = {
+  TRAVEL: { label:"Travel Creator", emoji:"✈️", blurb:"Destination storytelling, itineraries, hidden gems.",
+    tone:"Aspirational but practical. Lead with destination beauty and discovery. Emphasise itineraries, must-see spots, and how staying connected unlocks a smoother trip. Cinematic b-roll, location tags, honest 'worth it / skip / hidden gem' reviews." },
+  LIFESTYLE_VLOG: { label:"Lifestyle / Vlog", emoji:"🎥", blurb:"Day-in-the-life, relatable, face-to-camera.",
+    tone:"Personal, warm, conversational. Build around a 'spend the day with me' narrative. Weave Simify in as a natural part of the day (navigating, posting, booking on the go). Strong face-to-camera presence." },
+  BUDGET_BACKPACKER: { label:"Budget / Backpacker", emoji:"🎒", blurb:"Value travel, money-saving, student & backpacker.",
+    tone:"Money-smart and high-energy. Frame everything around value: price overlays (€/£/$), cost breakdowns, hacks. Position the eSIM as the savvy way to avoid roaming fees and airport SIMs. Numbered tips, 'what I spent' reveals." },
+  DIGITAL_NOMAD: { label:"Digital Nomad", emoji:"💻", blurb:"Remote work, long-stay, productivity on the move.",
+    tone:"Productive and reassuring. Emphasise reliable always-on connectivity for work — calls, uploads, hotspots, multi-country stays. Highlight long-trip and multi-stop value, data that never cuts out between borders." }
+};
+
+let state = { creatorType:"TRAVEL", trends:null, brief:null };
+
+/* ---------------- init ---------------- */
+function renderCreatorCards(){
+  document.getElementById("creatorGrid").innerHTML = Object.entries(CREATOR_TYPES).map(([id,c]) => `
+    <button type="button" class="creator ${id===state.creatorType?'active':''}" onclick="pickCreator('${id}')">
+      <div class="emoji">${c.emoji}</div><div class="name">${c.label}</div><div class="blurb">${c.blurb}</div>
+    </button>`).join("");
+}
+function pickCreator(id){ state.creatorType=id; renderCreatorCards(); }
+window.addEventListener("DOMContentLoaded", () => { renderCreatorCards(); renderTrends(); renderPreview(); });
+
+/* ---------------- helpers ---------------- */
+function val(id){ return (document.getElementById(id).value||"").trim(); }
+function getCampaign(){
+  return { name:val("name"), destination:val("destination"), region:val("region"), product:val("product"),
+    travelStart:val("travelStart"), travelEnd:val("travelEnd"), creatorType:state.creatorType,
+    objective:val("objective"), budget:val("budget"), deliverables:val("deliverables"),
+    targetAudience:val("targetAudience"), keyMessages:val("keyMessages"), discountCode:val("discountCode")||"X15" };
+}
+function showError(msg){ const e=document.getElementById("error"); if(!msg){e.classList.add("hidden");return;} e.textContent=msg; e.classList.remove("hidden"); window.scrollTo({top:0,behavior:"smooth"}); }
+function esc(s){ return (s==null?"":String(s)).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function parseJsonObject(raw){
+  let t=(raw||"").trim();
+  const fence=t.match(/```(?:json)?\s*([\s\S]*?)```/i); if(fence) t=fence[1].trim();
+  const s=t.indexOf("{"), e=t.lastIndexOf("}");
+  if(s===-1||e===-1) throw new Error("Could not find JSON in the pasted text.");
+  return JSON.parse(t.slice(s,e+1));
+}
+
+/* ---------------- step 1: build prompt ---------------- */
+function buildPrompt(){
+  showError("");
+  const c=getCampaign();
+  if(!c.name||!c.destination||!c.travelStart||!c.travelEnd||!c.objective){
+    showError("Fill in campaign name, destination, both dates, and objective first."); return;
+  }
+  const usps=USP_LIBRARY[c.product], creator=CREATOR_TYPES[c.creatorType], code=c.discountCode||"X15";
+  const prompt =
+`I'm building a Simify influencer brief. Use WEB SEARCH to research current/upcoming travel trends for the destination + dates, then write a complete on-brand creator brief.
+
+Reply with ONE JSON object only — no commentary, no markdown fences — with two keys: "trends" and "brief", in EXACTLY this shape:
+{
+  "trends": {
+    "summary":"2-3 sentence overview of why this destination + timing is notable for travellers right now",
+    "events":[{"title":"","detail":"","date":""}],
+    "festivals":[{"title":"","detail":"","date":""}],
+    "sport":[{"title":"","detail":"","date":""}],
+    "seasonality":"1-2 sentences on weather/crowds for this window",
+    "popularDestinations":["nearby or trending spots"],
+    "news":[{"title":"","detail":"","date":""}],
+    "contentHooks":["4-6 timely hook ideas tying destination + timing to staying connected with Simify"]
+  },
+  "brief": {
+    "campaignTitle":"",
+    "introduction":"the Simify brand intro, lightly tailored",
+    "campaignOutline":"1-2 sentences: the product + what this campaign is",
+    "trendContext":"2-4 sentences weaving the trend research into a 'why now' angle",
+    "hookExamples":["3-5 on-screen text/hook titles tailored to creator + destination + trends"],
+    "contentBody":"a paragraph directing the intro + main body: what to film, value-add overlays (price/location/honest reviews), pacing",
+    "softIntegration":"how to integrate Simify organically in 10-15s (a sample line + moments to show it used)",
+    "usps":["the 4-6 chosen USPs, faithful wording"],
+    "contentPillars":["3-5 pillars tied to destination + trends"],
+    "deliverables":[{"type":"Reel/TikTok","quantity":1,"notes":""}],
+    "ctaExamples":["2-3 CTA lines including code ${code}"],
+    "formatNonNegotiables":["all format non-negotiables"],
+    "visualNonNegotiables":["all visual non-negotiables"],
+    "installation":["the installation steps"],
+    "timeline":[{"milestone":"Brief approved","date":""},{"milestone":"Content filmed","date":""},{"milestone":"Draft for review","date":""},{"milestone":"Go live","date":""}],
+    "hashtagsAndHandles":["@simify","#simify","destination + travel tags"],
+    "usageRights":"1-2 sentences on Simify repurposing the content across paid + organic",
+    "disclosure":"1 sentence reminding the creator to disclose the paid partnership (e.g. #ad)"
+  }
+}
+
+=== SIMIFY HOUSE STYLE (stay faithful) ===
+Brand intro (use close to verbatim): "${SIMIFY_INTRO}"
+Product line for this campaign: ${c.product==="GLOBAL"?"Global eSIM":"UK & Europe eSIM"}
+USPs available (choose 4-6 most relevant, keep wording faithful):
+${usps.map(u=>"- "+u).join("\n")}
+Format non-negotiables (include ALL): ${JSON.stringify(FORMAT_NON_NEGOTIABLES)}
+Visual non-negotiables (include ALL): ${JSON.stringify(VISUAL_NON_NEGOTIABLES)}
+Installation steps (include): ${JSON.stringify(INSTALLATION_STEPS)}
+Standard CTA: encourage saving the video + grabbing a Simify eSIM before flying, use code ${code} for 15% off.
+Mechanics to reflect in the brief: introduce Simify in first 5-12s, organic 10-15s integration, on-screen captions, label tips, face-to-camera hook, CTA + code on screen and in caption.
+
+=== CAMPAIGN ===
+Name: ${c.name}
+Destination: ${c.destination}${c.region?` (${c.region})`:""}
+Travel period: ${c.travelStart} to ${c.travelEnd}
+Objective: ${c.objective}
+Target audience: ${c.targetAudience||"(infer from creator type)"}
+Deliverables: ${c.deliverables||"(suggest a sensible set, e.g. 1 Reel/TikTok + 3 Stories)"}
+Key messages: ${c.keyMessages||"(derive from USPs + trends)"}
+Discount code: ${code}
+
+=== CREATOR TYPE: ${creator.label} ${creator.emoji} ===
+${creator.blurb}
+Tone & content guidance: ${creator.tone}
+
+Make hooks and content pillars reference the actual events/season/timing where it adds punch. Punchy, practical, on-brand. Return ONLY the JSON object.`;
+
+  document.getElementById("promptText").value = prompt;
+  document.getElementById("promptWrap").style.display = "block";
+  document.getElementById("copyBtn").disabled = false;
+}
+
+function copyPrompt(){
+  const ta=document.getElementById("promptText");
+  if(!ta.value){ buildPrompt(); if(!ta.value) return; }
+  const done=()=>{ const c=document.getElementById("copied"); c.style.display="inline"; setTimeout(()=>c.style.display="none",1600); };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(ta.value).then(done).catch(()=>{ legacyCopy(ta); done(); });
+  } else { legacyCopy(ta); done(); }
+}
+function legacyCopy(ta){ ta.removeAttribute("readonly"); ta.select(); try{document.execCommand("copy");}catch(e){} window.getSelection().removeAllRanges(); }
+
+/* ---------------- step 2: render from pasted JSON ---------------- */
+function renderFromPaste(){
+  showError("");
+  const raw=document.getElementById("pasteArea").value;
+  if(!raw.trim()){ showError("Paste the JSON Claude.ai gave you into the box first."); return; }
+  let data;
+  try{ data=parseJsonObject(raw); }catch(e){ showError(e.message+" Make sure you copied Claude's full reply."); return; }
+
+  // Accept {trends,brief} OR a bare brief object OR {brief:...}
+  let brief = data.brief || (data.campaignTitle ? data : null);
+  let trends = data.trends ? { insights:data.trends } : (data.insights ? {insights:data.insights} : null);
+  if(!brief){ showError("Couldn't find a 'brief' in the JSON. Expecting an object with a \"brief\" key."); return; }
+
+  state.brief = brief;
+  state.trends = trends;
+  renderTrends();
+  renderPreview();
+  document.getElementById("pdfBtnTop").disabled = false;
+  document.querySelector(".grid")?.scrollIntoView({behavior:"smooth"});
+}
+
+/* ---------------- render trends ---------------- */
+function renderTrends(){
+  const el=document.getElementById("trendPanel");
+  if(!state.trends || !state.trends.insights){
+    el.innerHTML=`<div class="trend-empty"><div class="t">🌍 Travel trends</div>
+      <div class="s">When you paste Claude's reply, the travel-trend insights it researched appear here, and feed the brief's "why now" section.</div></div>`;
+    return;
+  }
+  const i=state.trends.insights;
+  const itemList=(arr)=> (arr&&arr.length)? `<ul>${arr.map(x=>`<li><b>${esc(x.title)}</b>${x.date?` · <span style="color:rgba(82,96,109,.7)">${esc(x.date)}</span>`:""}${x.detail?` — ${esc(x.detail)}`:""}</li>`).join("")}</ul>`:"";
+  const row=(label,inner)=> inner?`<div class="trend-row"><div class="rl">${label}</div>${inner}</div>`:"";
+  el.innerHTML=`<div class="trend">
+    <div><span class="pill-live">FROM CLAUDE.AI</span> <h3 style="display:inline-block;margin-left:6px;">Travel trend insights</h3></div>
+    <p class="summary">${esc(i.summary||"")}</p>
+    ${i.seasonality?`<div class="trend-row"><div class="rl">Seasonality</div><p style="margin:0;font-size:13px;color:var(--slate)">${esc(i.seasonality)}</p></div>`:""}
+    ${row("🏆 Sport", itemList(i.sport))}
+    ${row("🎉 Festivals &amp; events", itemList([...(i.festivals||[]),...(i.events||[])]))}
+    ${row("📰 Travel news", itemList(i.news))}
+    ${(i.popularDestinations&&i.popularDestinations.length)?`<div class="trend-row"><div class="rl">📍 Popular / trending nearby</div><div class="chips">${i.popularDestinations.map(d=>`<span class="chip">${esc(d)}</span>`).join("")}</div></div>`:""}
+    ${(i.contentHooks&&i.contentHooks.length)?`<div class="trend-row"><div class="rl">💡 Suggested hooks</div><ul>${i.contentHooks.map(h=>`<li>• ${esc(h)}</li>`).join("")}</ul></div>`:""}
+  </div>`;
+}
+
+/* ---------------- render editable brief ---------------- */
+function editP(text){ return `<p class="editable" contenteditable="true">${esc(text)}</p>`; }
+function listBlock(arr,alert){
+  const items=(arr||[]).map(t=>`<li><span class="bullet">${alert?"☐":"•"}</span><span class="li-text editable" contenteditable="true">${esc(t)}</span></li>`).join("");
+  return `<ul class="brief-list ${alert?'alert':''}">${items}</ul>`;
+}
+function section(title,inner,alert){ return `<div class="sec ${alert?'alert':''}"><h3>${title}</h3>${inner}</div>`; }
+
+function renderPreview(){
+  const area=document.getElementById("previewArea");
+  if(!state.brief){
+    area.innerHTML=`<div class="empty-state"><div class="big">📝</div>
+      <h3>Your brief preview will appear here</h3>
+      <p>Fill the form, build a prompt for Claude.ai, paste its JSON reply, then hit <b>Render brief</b>. You can edit any field and export a branded PDF.</p></div>`;
+    return;
+  }
+  const b=state.brief;
+  const dlv=(b.deliverables||[]).map(d=> `${d.quantity||1}× ${d.type||""}${d.notes?` — ${d.notes}`:""}`);
+  const tl=(b.timeline||[]).map(t=>`<div class="timeline-row"><span class="editable" contenteditable="true">${esc(t.milestone)}</span><span class="editable" contenteditable="true" style="text-align:right;color:var(--charcoal)">${esc(t.date||"TBC")}</span></div>`).join("");
+  area.innerHTML=`
+  <div class="preview-tools">
+    <span class="hint">Everything below is editable — click any field. Edits are captured in the PDF.</span>
+    <button class="btn btn-dark" onclick="exportPdf()">⬇ Download PDF</button>
+  </div>
+  <div class="brief" id="briefDoc">
+    <div class="brief-head">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="glyph"><svg viewBox="0 0 24 24" fill="none"><path d="M5 14c0-4 3-6.5 7-6.5 3 0 5 1.6 5 4" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M17 11.5l1.5-1.5M17 11.5l-1.6.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        <div><div class="bw">simify</div><div class="bf">formerly SimsDirect</div></div>
+      </div>
+      <span class="tag">INFLUENCER BRIEF</span>
+    </div>
+    <div class="brief-body">
+      <input class="brief-title editable" id="briefTitle" value="${esc(b.campaignTitle||"")}" />
+      ${section("Introduction", editP(b.introduction))}
+      ${section("Campaign Outline", editP(b.campaignOutline))}
+      <div class="sec"><div class="trendbox"><div class="rl">Why now · current travel trends</div>${editP(b.trendContext)}</div></div>
+      ${section("Hook &amp; On-Screen Title Ideas", listBlock(b.hookExamples))}
+      ${section("Intro &amp; Main Body", editP(b.contentBody))}
+      ${section("Integrate Simify (organic, 10–15s)", editP(b.softIntegration))}
+      ${section("Key USPs", listBlock(b.usps))}
+      ${section("Content Pillars", listBlock(b.contentPillars))}
+      ${section("Deliverables", listBlock(dlv))}
+      ${section("Call To Action", listBlock(b.ctaExamples))}
+      <div class="two-col">
+        ${section("Format Non-Negotiables", listBlock(b.formatNonNegotiables,true), true)}
+        ${section("Visual Non-Negotiables", listBlock(b.visualNonNegotiables,true), true)}
+      </div>
+      ${section("Product Setup / Installation", listBlock(b.installation))}
+      ${section("Timeline", `<div>${tl}</div>`)}
+      ${section("Hashtags &amp; Handles", listBlock(b.hashtagsAndHandles))}
+      ${section("Usage Rights", editP(b.usageRights))}
+      ${section("Disclosure", editP(b.disclosure))}
+    </div>
+  </div>`;
+}
+
+/* ---------------- PDF export ---------------- */
+function exportPdf(){
+  const doc=document.getElementById("briefDoc");
+  if(!doc){ showError("Render a brief first."); return; }
+  const title=(document.getElementById("briefTitle")?.value||"Simify-Brief").replace(/[^a-z0-9]+/gi,"-").replace(/^-+|-+$/g,"");
+  html2pdf().set({
+    margin:[10,10,12,10],
+    filename:`Simify-Brief-${title}.pdf`,
+    image:{ type:"jpeg", quality:0.98 },
+    html2canvas:{ scale:2, useCORS:true, backgroundColor:"#ffffff" },
+    jsPDF:{ unit:"mm", format:"a4", orientation:"portrait" },
+    pagebreak:{ mode:["css","legacy"] }
+  }).from(doc).save();
+}
+</script>
+</body>
+</html>
